@@ -1,0 +1,150 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  FBO
+  EXPERT
+}
+
+enum CnicVerificationStatus {
+  NOT_UPLOADED
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+model User {
+  id       Int    @id @default(autoincrement())
+  fullName String
+  email    String @unique
+  password String
+  role     Role
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  fbo           FBO?
+  expert        Expert?
+  notifications Notification[]
+  passwordResetTokens PasswordResetToken[]
+}
+
+model FBO {
+  id Int @id @default(autoincrement())
+
+  businessName String
+  businessType String
+
+  cnic String?
+
+  cnicFrontKey String?
+  cnicBackKey  String?
+
+  cnicVerificationStatus CnicVerificationStatus @default(NOT_UPLOADED)
+  cnicVerificationReason String?
+  cnicVerifiedAt         DateTime?
+
+  city        String
+  address     String
+  phoneNumber String
+
+  userId Int  @unique
+  user   User @relation(fields: [userId], references: [id])
+
+  requirements Requirement[]
+}
+
+model Expert {
+  id Int @id @default(autoincrement())
+
+  currentPosition String
+  prc             String
+  cnic            String
+  domicile        String
+  bio             String
+  phoneNumber     String
+
+  achievements   String
+  experience     String
+  education      String
+  certifications String
+  skills         String
+  courses        String
+
+  cnicFrontKey String?
+  cnicBackKey  String?
+
+  cnicVerificationStatus CnicVerificationStatus @default(NOT_UPLOADED)
+  cnicVerificationReason String?
+  cnicVerifiedAt         DateTime?
+
+  userId Int  @unique
+  user   User @relation(fields: [userId], references: [id])
+
+  applications Application[]
+}
+
+model Requirement {
+  id Int @id @default(autoincrement())
+
+  title       String
+  category    String
+  description String
+
+  budget   Float?
+  deadline DateTime?
+
+  createdAt DateTime @default(now())
+
+  fboId Int
+  fbo   FBO @relation(fields: [fboId], references: [id])
+
+  applications Application[]
+}
+
+model Application {
+  id Int @id @default(autoincrement())
+
+  createdAt DateTime @default(now())
+  status    String   @default("PENDING")
+
+  expertId      Int
+  requirementId Int
+
+  expert      Expert      @relation(fields: [expertId], references: [id], onDelete: Cascade)
+  requirement Requirement @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+
+  @@unique([expertId, requirementId])
+}
+
+model Notification {
+  id Int @id @default(autoincrement())
+
+  title   String
+  message String
+  link    String?
+
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+model PasswordResetToken {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
